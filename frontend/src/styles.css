@@ -1,0 +1,48 @@
+/* Colour palette: change these to restyle the app */
+:root { --bg: #eef6fc; --blue: #b9dcf5; --white: #ffffff; --black: #16181d; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--black); font-family: Quicksand, system-ui, sans-serif; font-weight: 500; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+header { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; }
+h1, p { margin: 0; }
+h2 { display: flex; align-items: center; gap: 8px; margin-top: 0; color: var(--black); font-size: 1.2rem; }
+
+.card { background: var(--white); border-radius: 22px; padding: 18px; margin-top: 16px; box-shadow: 0 4px 14px #5b8fb91f; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+input, select, textarea { font: inherit; padding: 8px; border: 1.5px solid #5b8fb955; border-radius: 12px; background: var(--white); color: var(--black); }
+textarea { width: 100%; }
+button { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--black); color: var(--white); font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.icon { margin: 0; padding: 8px; }
+
+ul { list-style: none; padding: 0; margin: 0; }
+li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin-top: 8px; border: 1.5px solid #5b8fb933; border-radius: 16px; }
+li.high { border-left: 8px solid var(--black); }
+li.urgent { background: var(--blue); border-color: var(--black); }
+.title { flex: 1 1 200px; }
+.title small { display: block; color: var(--black); }
+.owner { width: 100px; }
+.hours { width: 64px; }
+.muted { opacity: 0.6; }
+.project { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
+progress { width: 100%; accent-color: var(--black); }
+
+/* Menu */
+header { position: relative; }
+.brand { flex: 1; }
+
+nav { position: absolute; right: 16px; top: 72px; z-index: 1; display: flex; flex-direction: column; padding: 8px; background: var(--white); border-radius: 16px; box-shadow: 0 8px 24px #17131440; }
+nav button { margin: 0; background: none; color: var(--black); }
+
+/* Task title on its own line, controls underneath */
+.title { flex-basis: calc(100% - 40px); }
+
+/* Locker */
+details { padding: 10px 0; border-bottom: 1px solid #5b8fb933; }
+pre { white-space: pre-wrap; font: inherit; }
+
+/* Header colours */
+header { background: var(--black); color: var(--blue); }
+.menu-button { background: transparent; color: var(--white); }
