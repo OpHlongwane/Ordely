@@ -94,7 +94,12 @@ export default function App() {
       )}
       {page === "Projects" && (
         <ProjectPanel projects={projects} tasks={tasks} onToggle={(t) => change(t.id, { done: !t.done })}
-          onCreate={(project, steps) => { setProjects((old) => [...old, project]); addTasks(steps, project.id); }} />
+  onDelete={(id) => {
+    setProjects((old) => old.filter((p) => p.id !== id)); // remove the project
+    setTasks((old) => old.filter((t) => t.projectId !== id)); // and its steps
+  }}
+  onCreate={(project, steps) => { setProjects((old) => [...old, project]); addTasks(steps, project.id); }} />
+  
       )}
       {page === "Later" && <TaskList title="Later or no date" icon={Star} tasks={open.filter((t) => !t.due || t.due > today)} {...actions} />}
       {page === "Done" && <TaskList title="Done" icon={Heart} tasks={shown.filter((t) => t.done)} {...actions} />}

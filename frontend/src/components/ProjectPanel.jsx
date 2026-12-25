@@ -1,15 +1,32 @@
 import { useState } from "react";
-import { Bell, Flower2, Sparkles } from "lucide-react";
+import { Bell, Flower2, Sparkles, Trash2 } from "lucide-react";
 import { breakDownProject } from "../api.js";
 import { downloadReminder, toDay } from "../utils.js";
 
-export default function ProjectPanel({ projects, tasks, onCreate, onToggle }) {
+// Turns the chosen PDF into text (base64) so it can be sent to the back end
+const readPdf = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+export default function ProjectPanel({ projects, tasks, onCreate, onToggle, onDelete }) {
   const [name, setName] = useState("");
   const [deadline, setDeadline] = useState("");
   const [priority, setPriority] = useState("medium");
 
+  const [details, setDetails] = useState("");
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false); // stops repeat clicks
+
   async function submit() {
-    const { steps } = await breakDownProject(name, deadline);
+    if (file && file.size > 4_000_000) return alert("Choose a PDF under 4 MB.");
+    setBusy(true);
+    try {
+    const pdf = file ? await readPdf(file) : null;
+    const { steps } = await breakDownProject(name, deadline, details, pdf);
     // Spread the steps evenly between today and the deadline
     const now = Date.now();
     const gap = Math.max(new Date(deadline) - now, 0) / steps.length;
@@ -19,6 +36,11 @@ export default function ProjectPanel({ projects, tasks, onCreate, onToggle }) {
     );
     setName("");
     setDeadline("");
+    setDetails("");
+    setFile(null);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -33,7 +55,14 @@ export default function ProjectPanel({ projects, tasks, onCreate, onToggle }) {
           <option value="low">Low</option>
         </select>
       </div>
-      <button onClick={submit} disabled={!name.trim() || !deadline}><Sparkles size={18} /> Break it down</button>
+      <textarea rows="3" placeholder="Your role or extra details (optional)" value={details}
+        onChange={(e) => setDetails(e.target.value)} />
+      <label>Assignment PDF (optional) <input key={projects.length} type="file" accept="application/pdf"
+        onChange={(e) => setFile(e.target.files[0] || null)} /></label>
+      <br />
+      <button onClick={submit} disabled={busy || !name.trim() || !deadline}>
+        <Sparkles size={18} /> {busy ? "Working on it..." : "Break it down"}
+      </button>
 
       {projects.map((p) => {
         const steps = tasks.filter((t) => t.projectId === p.id);
@@ -47,6 +76,9 @@ export default function ProjectPanel({ projects, tasks, onCreate, onToggle }) {
               <label key={t.id}><input type="checkbox" checked={t.done} onChange={() => onToggle(t)} /> {t.title}</label>
             ))}
             <button onClick={() => downloadReminder(p.name, p.deadline)}><Bell size={16} /> Remind me</button>
+            <button onClick={() => window.confirm(`Delete "${p.name}" and its steps?`) && onDelete(p.id)}>
+              <Trash2 size={16} /> Delete project
+            </button>
           </div>
         );
       })}
