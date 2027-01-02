@@ -18,10 +18,13 @@ app.MapPost("/api/extract", async (NotesRequest req, IConfiguration config, IHtt
 
     var prompt = $$"""
         Today is {{DateTime.Now:dddd yyyy-MM-dd}}. Read the notes and return JSON shaped like:
-        {"summary": "", "tasks": [{"title": "", "owner": null, "due": null, "hours": null, "priority": "medium"}]}
+        {"summary": "", "tasks": [{"title": "", "owner": null, "due": null, "time": null, "hours": null, "priority": "medium"}]}
         owner: the person's name, "Me" if the writer must do it, or null if unclear.
         due: yyyy-MM-dd, or null. hours: a number, or null. Never guess an owner, date or hours.
-        priority: high, medium or low.
+        A day name such as "Wednesday" means the next one after today. Never give a past date unless the notes clearly say it has passed.
+        time: HH:mm (24-hour) only if the notes give a time, or null.
+        priority: always medium, the user chooses it.
+        tasks: only real actions someone still has to do. If there are none, return an empty list.
         Notes: {{req.Notes}}
         """;
 
@@ -56,40 +59,48 @@ static async Task<IResult> AskGemini(string prompt, IConfiguration config, IHttp
     if (string.IsNullOrEmpty(config["Gemini:Key"]))
         return Results.Problem("No Gemini key. Set it with dotnet user-secrets.");
 
-    try
+    var parts = new List<object> { new { text = prompt } };
+    if (!string.IsNullOrEmpty(pdf)) // attach the PDF for Gemini to read
+        parts.Add(new { inline_data = new { mime_type = "application/pdf", data = pdf } });
+
+    var client = factory.CreateClient();
+    client.Timeout = TimeSpan.FromSeconds(20); // don't wait forever on a busy model
+
+    // Try each model in turn until one answers
+    string[] models = [config["Gemini:Model"] ?? "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"]; // fastest first
+    foreach (var model in models.Distinct())
     {
-        var model = config["Gemini:Model"] ?? "gemini-3.8-flash";
-        var request = new HttpRequestMessage(HttpMethod.Post,
-            $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
-        request.Headers.Add("x-goog-api-key", config["Gemini:Key"]); // key stays on the server
-        var parts = new List<object> { new { text = prompt } };
-        if (!string.IsNullOrEmpty(pdf)) // attach the PDF for Gemini to read
-            parts.Add(new { inline_data = new { mime_type = "application/pdf", data = pdf } });
-
-        request.Content = JsonContent.Create(new
+        try
         {
-            contents = new[] { new { parts } },
-            generationConfig = new { responseMimeType = "application/json" }
-        });
+            var request = new HttpRequestMessage(HttpMethod.Post,
+                $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
+            request.Headers.Add("x-goog-api-key", config["Gemini:Key"]); // key stays on the server
+            request.Content = JsonContent.Create(new
+            {
+                contents = new[] { new { parts } },
+                generationConfig = new { responseMimeType = "application/json" }
+            });
 
-        var response = await factory.CreateClient().SendAsync(request);
-        if (!response.IsSuccessStatusCode)
-        {
-            // The real reason shows in your terminal
-            Console.WriteLine($"Gemini {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
-            return Results.Problem("The AI request failed. Try again.");
+            var response = await client.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                // The real reason shows in your terminal
+                Console.WriteLine($"{model} failed: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+                continue; // try the next model
+            }
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var json = body.GetProperty("candidates")[0].GetProperty("content")
+                           .GetProperty("parts")[0].GetProperty("text").GetString();
+            Console.WriteLine($"Answered by {model}");
+            return Results.Content(json!, "application/json");
         }
-
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        var json = body.GetProperty("candidates")[0].GetProperty("content")
-                       .GetProperty("parts")[0].GetProperty("text").GetString();
-        return Results.Content(json!, "application/json");
+        catch (Exception ex) // too slow, no internet or an unexpected reply
+        {
+            Console.WriteLine($"{model} failed: {ex.Message}");
+        }
     }
-    catch (Exception ex) // no internet, timeout or an unexpected reply
-    {
-        Console.WriteLine(ex.Message);
-        return Results.Problem("The AI request failed. Try again.");
-    }
+    return Results.Problem("The AI is busy right now. Please try again in a minute.");
 }
 
 // The data React sends us

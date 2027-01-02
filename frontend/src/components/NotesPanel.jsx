@@ -5,6 +5,7 @@ import { extractTasks } from "../api.js";
 export default function NotesPanel({ onTasks, onSave }) {
   const [notes, setNotes] = useState("");
   const [summary, setSummary] = useState("");
+  const [found, setFound] = useState([]); // action items from the last sort
 
   const [busy, setBusy] = useState(false); // stops repeat clicks
 
@@ -13,6 +14,7 @@ export default function NotesPanel({ onTasks, onSave }) {
     try {
     const result = await extractTasks(notes);
     setSummary(result.summary);
+    setFound(result.tasks);
     onTasks(result.tasks);
     onSave(notes, result.summary);
     setNotes("");
@@ -28,6 +30,9 @@ export default function NotesPanel({ onTasks, onSave }) {
         placeholder="Paste or dictate your notes, one task per line for now" />
       <button onClick={submit} disabled={busy || !notes.trim()}><Sparkles size={18} /> {busy ? "Sorting..." : "Sort my notes"}</button>
       {summary && <p>{summary}</p>}
+      {found.map((t, i) => (
+        <p key={i}>{t.title}: {t.owner || "no owner"}, {t.due || "no date"}</p>
+      ))}
     </section>
   );
 }
