@@ -1,4 +1,5 @@
 ORDERLY 
+
 Don't Let Me Forget
 
 A small AI-powered planner for a student who forgets things.
@@ -32,6 +33,7 @@ npm run dev
 Open the link that npm run dev prints.
 
 Decisions and why:
+
 Personal, not shared. I built it for my own projects and schoolwork. The owner is a name taken from the notes.
 React and C# ASP.NET Core. I am learning C#, and I wanted to learn React by building with it.
 The browser stores the data (localStorage). It needs no database or login.
@@ -56,6 +58,7 @@ Test samples
 See the samples folder: meeting notes, a voice note, information with no tasks, and unclear notes with missing owners and dates.
 
 What does not work yet, and what I would improve:
+
 Data stays on one device and is lost if browser data is cleared. I would add a database and login.
 In-app warnings only appear while the app is open, and only for projects.
 A task becomes overdue by date; its time is shown but not used.
