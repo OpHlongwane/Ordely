@@ -1,3 +1,4 @@
+ORDERLY 
 Don't Let Me Forget
 
 A small AI-powered planner for a student who forgets things.
